@@ -61,7 +61,7 @@ prepare() {
   [[ "$fault_code" == 404 ]] || fail "WireMock case2 fault is already present"
   capture "$E/before.json"
   jq -e --arg sha "$sha" '
-    all(.[]; .effectiveGitSha==$sha and .receivedGitSha==$sha and .lastPolicyError==null and .statusPolicy.maxAttempts==2)
+    all(.[]; .effectiveGitSha==$sha and .receivedGitSha==$sha and .lastPolicyError==null and .statusPolicy.maxAttempts==2 and .statusPolicy.readTimeout=="PT4S")
     and (map(.effectiveRevision)|unique|length)==1
   ' "$E/before.json" >/dev/null || fail "Expected converged baseline 4s/2 with one Git SHA"
   local revision
@@ -204,7 +204,7 @@ change() {
   stage_policy "$((base+1))" 1s 1 INFO change
   push_policy change
   unchanged_after_push change "$E/pre-push.json"
-  printf 'Git push complete. JVM policy unchanged. Next: make case2-refresh RUN_ID=%s\n' "$RUN_ID"
+  printf 'Git push complete. JVM policy unchanged. Next: refresh using the authorized API (E2E uses the internal refresh action); RUN_ID=%s\n' "$RUN_ID"
 }
 
 unchanged_after_push() {

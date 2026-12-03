@@ -229,8 +229,8 @@ class Phase02IntegrationTest {
     }
 
     @Test
-    @DisplayName("Bounded workload принимает 0 и 500 мс, отчёт возвращает baseline 500 синтетических строк")
-    void boundsWorkAndReports() throws Exception {
+    @DisplayName("Bounded workload принимает 0 и 500 мс")
+    void boundsWork() throws Exception {
         for (int duration : new int[]{0, 500}) {
             var response = request("GET", "/api/demo/work?durationMs=" + duration, null);
             assertThat(response.statusCode()).isEqualTo(200);
@@ -240,23 +240,13 @@ class Phase02IntegrationTest {
             assertThat(body.path("checksum").asLong()).isPositive();
             assertThat(body.path("elapsedMs").asLong()).isBetween((long) duration, duration + 3000L);
         }
-        var response = request("GET", "/api/demo/reports?limit=1000", null);
-        assertThat(response.statusCode()).isEqualTo(200);
-        var report = JSON.readTree(response.body());
-        assertThat(report.path("requestedLimit").asInt()).isEqualTo(1000);
-        assertThat(report.path("effectiveLimit").asInt()).isEqualTo(500);
-        assertThat(report.path("returnedCount").asInt()).isEqualTo(500);
-        assertThat(report.path("rows").size()).isEqualTo(500);
-        var small = request("GET", "/api/demo/reports?limit=1", null);
-        assertThat(JSON.readTree(small.body()).path("rows").size()).isEqualTo(1);
-        save("report-baseline.json", response.body());
     }
 
     @ParameterizedTest
     @ValueSource(strings = {"/api/demo/work?durationMs=-1", "/api/demo/work?durationMs=501",
-            "/api/demo/work?durationMs=wrong", "/api/demo/reports?limit=0", "/api/demo/reports?limit=1001",
+            "/api/demo/work?durationMs=wrong",
             "/api/demo/payment-status/bad%21", "/api/demo/payment-status/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"})
-    @DisplayName("Параметры workload, report и external ID ограничены до выполнения работы")
+    @DisplayName("Параметры workload и external ID ограничены до выполнения работы")
     void rejectsInvalidQuery(String path) throws Exception {
         assertError(request("GET", path, null), 400, "INVALID_REQUEST");
         assertThat(journal().path("requests").size()).isZero();
@@ -381,9 +371,9 @@ class Phase02IntegrationTest {
         assertThat(scrape.statusCode()).isEqualTo(200);
         assertThat(scrape.body()).contains("demo_orders_committed_total", "demo_order_duration_seconds_count",
                 "demo_jvm_max_heap_bytes", "demo_status_read_timeout_seconds 4.0", "demo_status_max_attempts 2.0",
-                "demo_report_max_page_size 500.0", "jvm_memory_used_bytes", "http_server_requests_seconds_count");
+                "jvm_memory_used_bytes", "http_server_requests_seconds_count");
         assertThat(scrape.body()).contains("demo_flag_effective_enabled 0.0", "demo_report_rows_processed_total 0.0");
-        assertThat(scrape.body()).doesNotContain("demo_config_apply_total", TOKEN);
+        assertThat(scrape.body()).doesNotContain("demo_config_apply_total", "demo_report_max_page_size", TOKEN);
         save("diagnostics.json", response.body());
         save("prometheus.txt", scrape.body());
     }

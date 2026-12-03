@@ -66,15 +66,12 @@ demo:
   jobs:
     batch-size: ${DEMO_REPORT_BATCH_SIZE:200}
     interval: ${DEMO_REPORT_INTERVAL:500ms}
-    backlog-interval: 3s
+    backlog-interval: 15s
   mock:
     base-url: ${DEMO_WIREMOCK_URL:http://127.0.0.1:18090}
   pod:
     uid: ${POD_UID:}
     name: ${POD_NAME:}
-  report:
-    revision: 1
-    max-page-size: 500
 ---
 spring:
   config:

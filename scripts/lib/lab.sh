@@ -39,7 +39,7 @@ assert_lab() {
 }
 
 bind_lab() {
-  [[ -s "$LAB_KUBECONFIG" && ! -L "$LAB_KUBECONFIG" ]] || fail "Run make bootstrap to create the dedicated lab"
+  [[ -s "$LAB_KUBECONFIG" && ! -L "$LAB_KUBECONFIG" ]] || fail "Run make up to create the dedicated lab"
   local generated
   generated=$(kind get kubeconfig --name "$LAB_CLUSTER") || fail "Cannot read kubeconfig from kind cluster $LAB_CLUSTER"
   LAB_FINGERPRINT=$(printf '%s\n' "$generated" |

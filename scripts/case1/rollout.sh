@@ -29,6 +29,7 @@ if [[ "$action" == prepare ]]; then
   [[ "$(git -C "$LIVE" rev-parse HEAD)" == "$head" ]] || fail "Remote main changed during clone"
   render "$step/render"
   if ! assert_render_matches "$step/render.json" -Xmx256m 512Mi; then
+    [[ "${REQUIRE_BASELINE:-0}" != 1 ]] || fail "Case1 is not at baseline. Run make reset explicitly before repeating."
     assert_render_matches "$step/render.json" -Xmx512m 1Gi || fail "Unsupported remote state for baseline prepare"
     sed 's/JAVA_TOOL_OPTIONS=-Xmx512m$/JAVA_TOOL_OPTIONS=-Xmx256m/' "$LIVE/$OVERLAY" >"$WORK/overlay"
     mv "$WORK/overlay" "$LIVE/$OVERLAY"

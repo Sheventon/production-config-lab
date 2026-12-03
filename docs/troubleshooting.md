@@ -1,5 +1,8 @@
 # Troubleshooting · core lab
 
+> **Действующая редакция: local registry & demo runner.** См. [LOCAL_SIMPLIFICATION.md](LOCAL_SIMPLIFICATION.md), [demo-runbook.md](demo-runbook.md) и корневой Makefile. Старые команды, bootstrap с build/seed/reset, kind load и пятый watcher-dashboard относятся к предыдущей редакции. Действующий интерфейс: up/release/demo/e2e/reset/down/test; четыре компактных dashboard, без watcher. Сохранены бизнес-инварианты и реальные E2E; исторические PASS не доказывают эту редакцию. Проверки на целевом кластере — NOT RUN до нового прогона.
+
+
 | Симптом | Проверка и восстановление |
 |---|---|
 | preflight Java не25 | Указать JAVA_HOME на реальный JDK25; `"$JAVA_HOME/bin/java" -version`. PATH может содержать другую Java. |

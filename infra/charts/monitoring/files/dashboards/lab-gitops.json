@@ -1,9 +1,9 @@
 {
   "uid": "lab-gitops",
   "title": "01 — GitOps & Rolling Update",
-  "description": "Git push → Argo polling → Rolling Update. Argo sync/health: https://127.0.0.1:18443. Image ID is inventory below, not a fabricated metric.",
+  "description": "Change heap and container limits in Git. Verify actual runtime and rollout. Pod UID/image digest are inspected in Argo/Kubernetes and retained in evidence.",
   "schemaVersion": 41,
-  "version": 1,
+  "version": 2,
   "editable": false,
   "tags": [
     "config-lab",
@@ -12,7 +12,7 @@
   "timezone": "browser",
   "refresh": "5s",
   "time": {
-    "from": "now-15m",
+    "from": "now-10m",
     "to": "now"
   },
   "graphTooltip": 1,
@@ -60,114 +60,6 @@
             "config-lab",
             "case1",
             "git_push"
-          ],
-          "matchAny": false,
-          "limit": 100
-        }
-      },
-      {
-        "datasource": {
-          "type": "grafana",
-          "uid": "-- Grafana --"
-        },
-        "enable": true,
-        "hide": false,
-        "iconColor": "#5794F2",
-        "name": "Bus Refresh",
-        "type": "tags",
-        "tags": [
-          "config-lab",
-          "case1",
-          "bus_refresh"
-        ],
-        "matchAny": false,
-        "target": {
-          "type": "tags",
-          "tags": [
-            "config-lab",
-            "case1",
-            "bus_refresh"
-          ],
-          "matchAny": false,
-          "limit": 100
-        }
-      },
-      {
-        "datasource": {
-          "type": "grafana",
-          "uid": "-- Grafana --"
-        },
-        "enable": true,
-        "hide": false,
-        "iconColor": "#F2495C",
-        "name": "Flag OFF",
-        "type": "tags",
-        "tags": [
-          "config-lab",
-          "case1",
-          "flag_off"
-        ],
-        "matchAny": false,
-        "target": {
-          "type": "tags",
-          "tags": [
-            "config-lab",
-            "case1",
-            "flag_off"
-          ],
-          "matchAny": false,
-          "limit": 100
-        }
-      },
-      {
-        "datasource": {
-          "type": "grafana",
-          "uid": "-- Grafana --"
-        },
-        "enable": true,
-        "hide": false,
-        "iconColor": "#73BF69",
-        "name": "Flag ON",
-        "type": "tags",
-        "tags": [
-          "config-lab",
-          "case1",
-          "flag_on"
-        ],
-        "matchAny": false,
-        "target": {
-          "type": "tags",
-          "tags": [
-            "config-lab",
-            "case1",
-            "flag_on"
-          ],
-          "matchAny": false,
-          "limit": 100
-        }
-      },
-      {
-        "datasource": {
-          "type": "grafana",
-          "uid": "-- Grafana --"
-        },
-        "enable": true,
-        "hide": false,
-        "iconColor": "#B877D9",
-        "name": "Fault",
-        "type": "tags",
-        "tags": [
-          "config-lab",
-          "case1",
-          "fault"
-        ],
-        "matchAny": false,
-        "target": {
-          "type": "tags",
-          "tags": [
-            "config-lab",
-            "case1",
-            "fault"
           ],
           "matchAny": false,
           "limit": 100
@@ -241,13 +133,13 @@
   },
   "panels": [
     {
-      "title": "Runtime.maxMemory · per Pod",
+      "title": "Actual maximum JVM heap",
       "type": "stat",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
       },
-      "description": "",
+      "description": "Runtime.maxMemory(), not desired YAML.",
       "targets": [
         {
           "refId": "A",
@@ -297,96 +189,23 @@
       "gridPos": {
         "x": 0,
         "y": 0,
-        "w": 6,
-        "h": 5
+        "w": 12,
+        "h": 4
       },
       "id": 1
     },
     {
-      "title": "Available / desired replicas",
+      "title": "Container memory limit",
       "type": "stat",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
       },
-      "description": "",
+      "description": "Actual Pod spec memory limit exposed by kube-state-metrics.",
       "targets": [
         {
           "refId": "A",
-          "expr": "kube_deployment_status_replicas_available{namespace=\"$namespace\",deployment=\"production-config-demo\"}",
-          "legendFormat": "Available",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "range": false,
-          "instant": true
-        },
-        {
-          "refId": "B",
-          "expr": "kube_deployment_spec_replicas{namespace=\"$namespace\",deployment=\"production-config-demo\"}",
-          "legendFormat": "Desired",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "range": false,
-          "instant": true
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "short",
-          "decimals": 2,
-          "noValue": "No data",
-          "color": {
-            "mode": "palette-classic-by-name"
-          },
-          "custom": {
-            "drawStyle": "line",
-            "lineInterpolation": "linear",
-            "lineWidth": 2,
-            "fillOpacity": 8,
-            "showPoints": "never",
-            "spanNulls": false
-          }
-        },
-        "overrides": []
-      },
-      "options": {
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        },
-        "orientation": "auto",
-        "textMode": "value_and_name",
-        "colorMode": "value",
-        "graphMode": "none",
-        "justifyMode": "auto"
-      },
-      "gridPos": {
-        "x": 6,
-        "y": 0,
-        "w": 6,
-        "h": 5
-      },
-      "id": 2
-    },
-    {
-      "title": "JVM age · per Pod",
-      "type": "stat",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "description": "",
-      "targets": [
-        {
-          "refId": "A",
-          "expr": "time() - process_start_time_seconds{job=\"demo-app\",namespace=\"$namespace\",pod=~\"$pod\"}",
+          "expr": "kube_pod_container_resource_limits{namespace=\"$namespace\",pod=~\"production-config-demo-.*\",pod=~\"$pod\",container=\"app\",resource=\"memory\",unit=\"byte\"}",
           "legendFormat": "{{pod}}",
           "datasource": {
             "type": "prometheus",
@@ -394,130 +213,6 @@
           },
           "range": false,
           "instant": true
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "s",
-          "decimals": 2,
-          "noValue": "No data",
-          "color": {
-            "mode": "palette-classic-by-name"
-          },
-          "custom": {
-            "drawStyle": "line",
-            "lineInterpolation": "linear",
-            "lineWidth": 2,
-            "fillOpacity": 8,
-            "showPoints": "never",
-            "spanNulls": false
-          }
-        },
-        "overrides": []
-      },
-      "options": {
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        },
-        "orientation": "auto",
-        "textMode": "value_and_name",
-        "colorMode": "value",
-        "graphMode": "none",
-        "justifyMode": "auto"
-      },
-      "gridPos": {
-        "x": 12,
-        "y": 0,
-        "w": 6,
-        "h": 5
-      },
-      "id": 3
-    },
-    {
-      "title": "HTTP 5xx / second",
-      "type": "stat",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "description": "Zero only when actual HTTP counters were scraped and no 5xx series exists. Missing HTTP samples remain No data.",
-      "targets": [
-        {
-          "refId": "A",
-          "expr": "sum(rate(http_server_requests_seconds_count{job=\"demo-app\",namespace=\"$namespace\",pod=~\"$pod\",status=~\"5..\"}[1m])) or (0 * sum(rate(http_server_requests_seconds_count{job=\"demo-app\",namespace=\"$namespace\",pod=~\"$pod\"}[1m])))",
-          "legendFormat": "All Pods",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "range": false,
-          "instant": true
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "reqps",
-          "decimals": 2,
-          "noValue": "No data",
-          "color": {
-            "mode": "palette-classic-by-name"
-          },
-          "custom": {
-            "drawStyle": "line",
-            "lineInterpolation": "linear",
-            "lineWidth": 2,
-            "fillOpacity": 8,
-            "showPoints": "never",
-            "spanNulls": false
-          }
-        },
-        "overrides": []
-      },
-      "options": {
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        },
-        "orientation": "auto",
-        "textMode": "value_and_name",
-        "colorMode": "value",
-        "graphMode": "none",
-        "justifyMode": "auto"
-      },
-      "gridPos": {
-        "x": 18,
-        "y": 0,
-        "w": 6,
-        "h": 5
-      },
-      "id": 4
-    },
-    {
-      "title": "Actual JVM heap ceiling",
-      "type": "timeseries",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "description": "",
-      "targets": [
-        {
-          "refId": "A",
-          "expr": "demo_jvm_max_heap_bytes{job=\"demo-app\",namespace=\"$namespace\",pod=~\"$pod\"}",
-          "legendFormat": "{{pod}}",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "range": true,
-          "instant": false
         }
       ],
       "fieldConfig": {
@@ -541,32 +236,35 @@
         "overrides": []
       },
       "options": {
-        "legend": {
-          "displayMode": "list",
-          "placement": "bottom",
-          "showLegend": true
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
         },
-        "tooltip": {
-          "mode": "multi",
-          "sort": "none"
-        }
+        "orientation": "auto",
+        "textMode": "value_and_name",
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto"
       },
       "gridPos": {
-        "x": 0,
-        "y": 5,
-        "w": 8,
-        "h": 11
+        "x": 12,
+        "y": 0,
+        "w": 12,
+        "h": 4
       },
       "id": 5
     },
     {
-      "title": "Rollout availability",
+      "title": "Rollout: available / desired / updated",
       "type": "timeseries",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
       },
-      "description": "",
+      "description": "Argo reconciles desired resources; Kubernetes replaces Pods.",
       "targets": [
         {
           "refId": "A",
@@ -634,26 +332,26 @@
         }
       },
       "gridPos": {
-        "x": 8,
-        "y": 5,
-        "w": 8,
-        "h": 11
+        "x": 0,
+        "y": 4,
+        "w": 12,
+        "h": 7
       },
       "id": 6
     },
     {
-      "title": "HTTP 5xx / second",
+      "title": "JVM uptime by Pod",
       "type": "timeseries",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
       },
-      "description": "Zero only when actual HTTP counters were scraped and no 5xx series exists. Missing HTTP samples remain No data.",
+      "description": "New Pod identities and a new process start are expected here.",
       "targets": [
         {
           "refId": "A",
-          "expr": "sum(rate(http_server_requests_seconds_count{job=\"demo-app\",namespace=\"$namespace\",pod=~\"$pod\",status=~\"5..\"}[1m])) or (0 * sum(rate(http_server_requests_seconds_count{job=\"demo-app\",namespace=\"$namespace\",pod=~\"$pod\"}[1m])))",
-          "legendFormat": "5xx",
+          "expr": "time() - process_start_time_seconds{job=\"demo-app\",namespace=\"$namespace\",pod=~\"$pod\"}",
+          "legendFormat": "{{pod}}",
           "datasource": {
             "type": "prometheus",
             "uid": "prometheus"
@@ -664,7 +362,66 @@
       ],
       "fieldConfig": {
         "defaults": {
-          "unit": "reqps",
+          "unit": "s",
+          "decimals": 2,
+          "noValue": "No data",
+          "color": {
+            "mode": "palette-classic-by-name"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "linear",
+            "lineWidth": 2,
+            "fillOpacity": 8,
+            "showPoints": "never",
+            "spanNulls": false
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 4,
+        "w": 12,
+        "h": 7
+      },
+      "id": 3
+    },
+    {
+      "title": "API 5xx share during rollout",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "description": "Share of errors under actual traffic; full latency is on Overview.",
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "(sum(rate(http_server_requests_seconds_count{job=\"demo-app\",namespace=\"$namespace\",pod=~\"$pod\",uri=~\"/api/.*\",status=~\"5..\"}[1m])) or (0 * sum(rate(http_server_requests_seconds_count{job=\"demo-app\",namespace=\"$namespace\",pod=~\"$pod\",uri=~\"/api/.*\"}[1m])))) / (sum(rate(http_server_requests_seconds_count{job=\"demo-app\",namespace=\"$namespace\",pod=~\"$pod\",uri=~\"/api/.*\"}[1m])) > 0)",
+          "legendFormat": "5xx share",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "range": true,
+          "instant": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
           "decimals": 2,
           "noValue": "No data",
           "color": {
@@ -694,491 +451,12 @@
         }
       },
       "gridPos": {
-        "x": 16,
-        "y": 5,
-        "w": 8,
-        "h": 11
+        "x": 0,
+        "y": 11,
+        "w": 24,
+        "h": 7
       },
       "id": 7
-    },
-    {
-      "title": "Diagnostics · identity, freshness and infrastructure",
-      "type": "row",
-      "collapsed": true,
-      "gridPos": {
-        "x": 0,
-        "y": 16,
-        "w": 24,
-        "h": 1
-      },
-      "panels": [
-        {
-          "title": "Pod identity · KSM inventory",
-          "type": "table",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "description": "UID and container image ID are inventory fields; expanded table. Snapshot evidence also records actual JVM start/imageID.",
-          "targets": [
-            {
-              "refId": "A",
-              "expr": "kube_pod_info{namespace=\"$namespace\",pod=~\"production-config-demo-.*\",pod=~\"$pod\"}",
-              "legendFormat": "{{pod}}",
-              "datasource": {
-                "type": "prometheus",
-                "uid": "prometheus"
-              },
-              "range": false,
-              "instant": true,
-              "format": "table"
-            }
-          ],
-          "fieldConfig": {
-            "defaults": {
-              "unit": "short",
-              "decimals": 2,
-              "noValue": "No data",
-              "color": {
-                "mode": "palette-classic-by-name"
-              },
-              "custom": {
-                "drawStyle": "line",
-                "lineInterpolation": "linear",
-                "lineWidth": 2,
-                "fillOpacity": 8,
-                "showPoints": "never",
-                "spanNulls": false
-              }
-            },
-            "overrides": []
-          },
-          "options": {
-            "legend": {
-              "displayMode": "list",
-              "placement": "bottom",
-              "showLegend": true
-            },
-            "tooltip": {
-              "mode": "multi",
-              "sort": "none"
-            }
-          },
-          "gridPos": {
-            "x": 0,
-            "y": 17,
-            "w": 12,
-            "h": 9
-          },
-          "id": 9,
-          "transformations": [
-            {
-              "id": "filterFieldsByName",
-              "options": {
-                "include": {
-                  "names": [
-                    "pod",
-                    "uid",
-                    "node"
-                  ]
-                }
-              }
-            },
-            {
-              "id": "organize",
-              "options": {
-                "indexByName": {
-                  "pod": 0,
-                  "uid": 1,
-                  "node": 2
-                }
-              }
-            }
-          ]
-        },
-        {
-          "title": "Container image ID · KSM",
-          "type": "table",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "description": "",
-          "targets": [
-            {
-              "refId": "A",
-              "expr": "kube_pod_container_info{namespace=\"$namespace\",pod=~\"production-config-demo-.*\",pod=~\"$pod\",container=\"app\"}",
-              "legendFormat": "{{pod}}",
-              "datasource": {
-                "type": "prometheus",
-                "uid": "prometheus"
-              },
-              "range": false,
-              "instant": true,
-              "format": "table"
-            }
-          ],
-          "fieldConfig": {
-            "defaults": {
-              "unit": "short",
-              "decimals": 2,
-              "noValue": "No data",
-              "color": {
-                "mode": "palette-classic-by-name"
-              },
-              "custom": {
-                "drawStyle": "line",
-                "lineInterpolation": "linear",
-                "lineWidth": 2,
-                "fillOpacity": 8,
-                "showPoints": "never",
-                "spanNulls": false
-              }
-            },
-            "overrides": []
-          },
-          "options": {
-            "legend": {
-              "displayMode": "list",
-              "placement": "bottom",
-              "showLegend": true
-            },
-            "tooltip": {
-              "mode": "multi",
-              "sort": "none"
-            }
-          },
-          "gridPos": {
-            "x": 12,
-            "y": 17,
-            "w": 12,
-            "h": 9
-          },
-          "id": 10,
-          "transformations": [
-            {
-              "id": "filterFieldsByName",
-              "options": {
-                "include": {
-                  "names": [
-                    "pod",
-                    "image_id"
-                  ]
-                }
-              }
-            },
-            {
-              "id": "organize",
-              "options": {
-                "indexByName": {
-                  "pod": 0,
-                  "image_id": 1
-                }
-              }
-            }
-          ]
-        },
-        {
-          "title": "JVM start · continuity",
-          "type": "timeseries",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "description": "",
-          "targets": [
-            {
-              "refId": "A",
-              "expr": "(process_start_time_seconds{job=\"demo-app\",namespace=\"$namespace\",pod=~\"$pod\"}) * 1000",
-              "legendFormat": "{{pod}}",
-              "datasource": {
-                "type": "prometheus",
-                "uid": "prometheus"
-              },
-              "range": true,
-              "instant": false
-            }
-          ],
-          "fieldConfig": {
-            "defaults": {
-              "unit": "dateTimeAsIso",
-              "decimals": 2,
-              "noValue": "No data",
-              "color": {
-                "mode": "palette-classic-by-name"
-              },
-              "custom": {
-                "drawStyle": "line",
-                "lineInterpolation": "linear",
-                "lineWidth": 2,
-                "fillOpacity": 8,
-                "showPoints": "never",
-                "spanNulls": false
-              }
-            },
-            "overrides": []
-          },
-          "options": {
-            "legend": {
-              "displayMode": "list",
-              "placement": "bottom",
-              "showLegend": true
-            },
-            "tooltip": {
-              "mode": "multi",
-              "sort": "none"
-            }
-          },
-          "gridPos": {
-            "x": 0,
-            "y": 26,
-            "w": 12,
-            "h": 9
-          },
-          "id": 11
-        },
-        {
-          "title": "Restarts",
-          "type": "timeseries",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "description": "",
-          "targets": [
-            {
-              "refId": "A",
-              "expr": "kube_pod_container_status_restarts_total{namespace=\"$namespace\",pod=~\"production-config-demo-.*\",pod=~\"$pod\"}",
-              "legendFormat": "{{pod}}",
-              "datasource": {
-                "type": "prometheus",
-                "uid": "prometheus"
-              },
-              "range": true,
-              "instant": false
-            }
-          ],
-          "fieldConfig": {
-            "defaults": {
-              "unit": "short",
-              "decimals": 2,
-              "noValue": "No data",
-              "color": {
-                "mode": "palette-classic-by-name"
-              },
-              "custom": {
-                "drawStyle": "line",
-                "lineInterpolation": "linear",
-                "lineWidth": 2,
-                "fillOpacity": 8,
-                "showPoints": "never",
-                "spanNulls": false
-              },
-              "min": 0
-            },
-            "overrides": []
-          },
-          "options": {
-            "legend": {
-              "displayMode": "list",
-              "placement": "bottom",
-              "showLegend": true
-            },
-            "tooltip": {
-              "mode": "multi",
-              "sort": "none"
-            }
-          },
-          "gridPos": {
-            "x": 12,
-            "y": 26,
-            "w": 12,
-            "h": 9
-          },
-          "id": 12
-        },
-        {
-          "title": "Scrape availability",
-          "type": "timeseries",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "description": "",
-          "targets": [
-            {
-              "refId": "A",
-              "expr": "up{job=\"demo-app\",namespace=\"$namespace\",pod=~\"$pod\"}",
-              "legendFormat": "{{pod}}",
-              "datasource": {
-                "type": "prometheus",
-                "uid": "prometheus"
-              },
-              "range": true,
-              "instant": false
-            }
-          ],
-          "fieldConfig": {
-            "defaults": {
-              "unit": "short",
-              "decimals": 2,
-              "noValue": "No data",
-              "color": {
-                "mode": "palette-classic-by-name"
-              },
-              "custom": {
-                "drawStyle": "line",
-                "lineInterpolation": "linear",
-                "lineWidth": 2,
-                "fillOpacity": 8,
-                "showPoints": "never",
-                "spanNulls": false
-              },
-              "min": 0
-            },
-            "overrides": []
-          },
-          "options": {
-            "legend": {
-              "displayMode": "list",
-              "placement": "bottom",
-              "showLegend": true
-            },
-            "tooltip": {
-              "mode": "multi",
-              "sort": "none"
-            }
-          },
-          "gridPos": {
-            "x": 0,
-            "y": 35,
-            "w": 12,
-            "h": 9
-          },
-          "id": 13
-        },
-        {
-          "title": "HTTP p95",
-          "type": "timeseries",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "description": "",
-          "targets": [
-            {
-              "refId": "A",
-              "expr": "histogram_quantile(0.95, sum by (le,pod) (rate(http_server_requests_seconds_bucket{job=\"demo-app\",namespace=\"$namespace\",pod=~\"$pod\"}[1m])))",
-              "legendFormat": "{{pod}}",
-              "datasource": {
-                "type": "prometheus",
-                "uid": "prometheus"
-              },
-              "range": true,
-              "instant": false
-            }
-          ],
-          "fieldConfig": {
-            "defaults": {
-              "unit": "s",
-              "decimals": 2,
-              "noValue": "No data",
-              "color": {
-                "mode": "palette-classic-by-name"
-              },
-              "custom": {
-                "drawStyle": "line",
-                "lineInterpolation": "linear",
-                "lineWidth": 2,
-                "fillOpacity": 8,
-                "showPoints": "never",
-                "spanNulls": false
-              },
-              "min": 0
-            },
-            "overrides": []
-          },
-          "options": {
-            "legend": {
-              "displayMode": "list",
-              "placement": "bottom",
-              "showLegend": true
-            },
-            "tooltip": {
-              "mode": "multi",
-              "sort": "none"
-            }
-          },
-          "gridPos": {
-            "x": 12,
-            "y": 35,
-            "w": 12,
-            "h": 9
-          },
-          "id": 14
-        },
-        {
-          "title": "GC pause time",
-          "type": "timeseries",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "description": "",
-          "targets": [
-            {
-              "refId": "A",
-              "expr": "sum by (pod) (rate(jvm_gc_pause_seconds_sum{job=\"demo-app\",namespace=\"$namespace\",pod=~\"$pod\"}[1m]))",
-              "legendFormat": "{{pod}}",
-              "datasource": {
-                "type": "prometheus",
-                "uid": "prometheus"
-              },
-              "range": true,
-              "instant": false
-            }
-          ],
-          "fieldConfig": {
-            "defaults": {
-              "unit": "s",
-              "decimals": 2,
-              "noValue": "No data",
-              "color": {
-                "mode": "palette-classic-by-name"
-              },
-              "custom": {
-                "drawStyle": "line",
-                "lineInterpolation": "linear",
-                "lineWidth": 2,
-                "fillOpacity": 8,
-                "showPoints": "never",
-                "spanNulls": false
-              },
-              "min": 0
-            },
-            "overrides": []
-          },
-          "options": {
-            "legend": {
-              "displayMode": "list",
-              "placement": "bottom",
-              "showLegend": true
-            },
-            "tooltip": {
-              "mode": "multi",
-              "sort": "none"
-            }
-          },
-          "gridPos": {
-            "x": 0,
-            "y": 44,
-            "w": 12,
-            "h": 9
-          },
-          "id": 15
-        }
-      ],
-      "id": 8
     }
   ]
 }

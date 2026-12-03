@@ -2,8 +2,8 @@
 source "$(dirname "$0")/common.sh"
 source "$ROOT/scripts/case3/load.sh"
 action=${1:-}
-case "$action" in prepare|disable|enable|verify|rollback|load|load-wait|window|results|e2e) ;; *) fail 'Unknown case3 action';; esac
-if [[ "$action" == prepare || "$action" == e2e ]]; then [[ ! -e "$E" ]] || fail 'Use a fresh RUN_ID'
+case "$action" in demo|prepare|disable|enable|verify|rollback|load|load-wait|window|results|e2e) ;; *) fail 'Unknown case3 action';; esac
+if [[ "$action" == prepare || "$action" == e2e || "$action" == demo ]]; then [[ ! -e "$E" ]] || fail 'Use a fresh RUN_ID'
 else [[ -s "$E/before.json" ]] || fail 'Run case3-prepare first'; fi
 open_lab
 lock="$STATE/case3/action.lock"
@@ -12,15 +12,19 @@ trap 'cleanup; rmdir "$lock"' EXIT
 
 seed_backlog() {
   local rows=$1 remaining chunk
-  [[ "$rows" =~ ^[0-9]{1,7}$ ]] && (( rows>=10000 && rows<=2000000 )) || fail 'SEED_ROWS must be 10000..2000000'
-  remaining=$rows
+  [[ "$rows" =~ ^[1-9][0-9]{4,6}$ ]] && (( rows>=10000 && rows<=2000000 )) || fail 'SEED_ROWS must be 10000..2000000'
+  # `rows` is a target pending backlog, not an unconditional INSERT count.
+  local pending inserted
+  pending=$(jq -er '.pending' "$E/database-before-seed.json")
+  remaining=$(( rows > pending ? rows - pending : 0 ))
+  inserted=$remaining
   while ((remaining>0)); do
     chunk=$((remaining>100000 ? 100000 : remaining))
     kube -n platform exec postgres-0 -- psql -X -U configlab -d configlab -At -v ON_ERROR_STOP=1 -c \
       "SET statement_timeout='30s'; INSERT INTO orders SELECT gen_random_uuid(), (ARRAY['BOOKS','ELECTRONICS','HOME'])[1+(i%3)], 1, 100+(i%100), clock_timestamp(), false FROM generate_series(1,$chunk) AS i;" >>"$E/seed.log"
     remaining=$((remaining-chunk))
   done
-  jq -nc --argjson rows "$rows" --argjson epoch "$(clock)" \
+  jq -nc --argjson rows "$inserted" --argjson epoch "$(clock)" \
     '{seedRows:$rows,completedAt:$epoch,synthetic:true,source:"bounded preparation SQL, excluded from HTTP committed counter"}' >>"$E/seed-events.ndjson"
   if [[ ! -s "$E/seed.json" ]]; then tail -1 "$E/seed-events.ndjson" >"$E/seed.json"; fi
 }
@@ -94,7 +98,45 @@ rollback() {
   verify_flag true rollback false
 }
 
+await_operator_flag() {
+  local enabled=$1 label=$2 deadline=$((SECONDS+75)) revision
+  local previous="$E/prepare-flag.json"
+  [[ "$label" != on ]] || previous="$E/off-flag.json"
+  revision=$(jq -er .revision "$previous")
+  while :; do
+    http --fail --config "$OPERATOR_CURL" "$service/internal/admin/flags/report-generation-enabled" >"$WORK/demo-flag.json"
+    if jq -e --argjson desired "$enabled" --argjson prior "$revision" '.enabled==$desired and .revision>$prior' "$WORK/demo-flag.json" >/dev/null; then break; fi
+    ((SECONDS<deadline)) || fail 'Timed out waiting for manual flag PUT'
+    sleep 1
+  done
+  cp "$WORK/demo-flag.json" "$E/$label-flag.json"
+  jq -n --argjson t0 "$(clock)" '{t0:$t0,t0Meaning:"first observed authoritative flag state; PUT acknowledgement unknown",markerLagSeconds:null}' >"$E/$label-ack.json"
+  source "$ROOT/scripts/lib/annotations.sh"
+  lab_annotate "$E" case3 "flag_$label" "$(jq -r .t0 "$E/$label-ack.json")" "Flag $enabled observed; exact PUT acknowledgement unknown"
+  verify_flag "$enabled" "$label"
+  jq '.+{ackLatencyStatus:"NOT RUN",markerLagSeconds:null,observedToAllSeconds:.convergenceSeconds,observedToDrainSeconds:.drainSeconds,convergenceSeconds:null,drainSeconds:null}' "$E/$label-timing.json" >"$E/$label-timing.tmp"
+  mv "$E/$label-timing.tmp" "$E/$label-timing.json"
+}
+
+interactive_demo() {
+  prepare
+  case3_load_start
+  printf 'Dashboard: http://127.0.0.1:13000/d/lab-flags\nCollecting ON baseline; do not toggle yet.\n'
+  window on-before
+  printf 'Now disable the flag using http/case3-flags.http.\n'
+  await_operator_flag false off
+  window off
+  printf 'OFF verified and drained. Now enable the flag using http/case3-flags.http.\n'
+  await_operator_flag true on
+  window on-after
+  capture "$E/demo-final.json"
+  database "$E/demo-database-final.json"
+  kube -n demo get job "$JOB" -o json | jq -e '(.status.active//0)==1' >/dev/null || fail 'Load expired before demo completed'
+  printf 'ON/OFF/ON functional checks complete. Compare measured windows and Grafana; improvement is not assumed.\n'
+}
+
 case "$action" in
+ demo) interactive_demo;;
  prepare) prepare;;
  disable) flag_put false off;;
  enable) flag_put true on;;

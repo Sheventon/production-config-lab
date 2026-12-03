@@ -7,16 +7,18 @@ from pathlib import Path
 import sys
 
 base=Path(sys.argv[1])
+interactive="--interactive" in sys.argv[2:]
 read=lambda name: json.loads((base/name).read_text())
 points=[]
-for line in (base/'k6-points.ndjson').read_text().splitlines():
-    p=json.loads(line)
-    if p['metric']!='http_req_duration': continue
+for line in (base/('k6-stopped.log' if interactive else 'k6-points.ndjson')).read_text().splitlines():
+    try: p=json.loads(line)
+    except json.JSONDecodeError: continue
+    if p.get('metric')!='http_req_duration' or p.get('type')!='Point': continue
     d=p['data']
     whole,_,fraction=d['time'].removesuffix('Z').partition('.')
     end=datetime.datetime.fromisoformat(whole).replace(tzinfo=datetime.timezone.utc).timestamp()
     end+=float('0.'+fraction) if fraction else 0
-    points.append({'start':end-d['value']/1000,'duration':d['value'],'status':d['tags'].get('status')})
+    points.append({'start':end-d['value']/1000,'end':end,'duration':d['value'],'status':d['tags'].get('status')})
 
 def percentile(values, quantile=.95):
     values=sorted(values)
@@ -27,7 +29,7 @@ def percentile(values, quantile=.95):
 windows={}
 for label in ['on-before','off','on-after']:
     w=read(f'window-{label}.json')
-    selected=[p for p in points if w['begin']<=p['start']<w['end']]
+    selected=[p for p in points if w['begin']<=p['start']<w['end'] and (not interactive or p['end']<=w['end'])]
     assert selected,'Missing HTTP samples'
     assert all(p['status']=='201' for p in selected),'Uncommitted order in measured window'
     observations=[json.loads(line) for line in (base/'windows.ndjson').read_text().splitlines() if json.loads(line)['phase']==label]
@@ -76,12 +78,14 @@ summary=read('k6-summary.json')
 assert summary['metrics']['http_req_failed']['values']['rate']==0
 assert summary['metrics']['checks']['values']['rate']==1
 assert summary['metrics'].get('dropped_iterations',{'values':{'count':0}})['values']['count']==0
-assert read('database-final.json')['driftGroups']==0
+final_database=read('demo-database-final.json' if interactive else 'database-final.json')
+assert final_database['driftGroups']==0
 seed_events=[json.loads(line) for line in (base/'seed-events.ndjson').read_text().splitlines()] if (base/'seed-events.ndjson').exists() else []
 prepared_seed_count=read('prepared-seed-row-count.json') if (base/'prepared-seed-row-count.json').exists() else 0
 additional_seed_rows=sum(e['seedRows'] for e in seed_events)-prepared_seed_count
 assert additional_seed_rows>=0
-assert read('database-final.json')['orders']-read('database-prepared.json')['orders']==summary['metrics']['case3_orders_committed']['values']['count']+additional_seed_rows, 'Committed HTTP orders differ from actual added DB rows after explicitly counted seeds'
+if not interactive:
+    assert final_database['orders']-read('database-prepared.json')['orders']==summary['metrics']['case3_orders_committed']['values']['count']+additional_seed_rows, 'Committed HTTP orders differ from actual added DB rows after explicitly counted seeds'
 assert read('database-off.json')['pending']>read('database-off-drained.json')['pending'],'Backlog must grow after OFF drain'
 assert read('database-off.json')['orders']>read('database-on-before.json')['orders'],'Orders must continue committing'
 visible=windows['off']['p95Ms']<.85*min(windows['on-before']['p95Ms'],windows['on-after']['p95Ms'])
@@ -90,9 +94,10 @@ result={'status':'PASS','scope':'case3 functional ON/OFF/ON with real HTTP/SQL',
         'visibilityCriterion':'OFF p95 at least 15% below both ON windows, a lab calibration target rather than a production SLO',
         'windows':windows,'requests':summary['metrics']['http_reqs']['values']['count'],
         'additionalSeedRowsAfterPrepare':additional_seed_rows,'droppedIterations':0,'flagTiming':{'off':read('off-timing.json'),'on':read('on-timing.json')},
-        'finalDatabase':read('database-final.json')}
-(base/'verification.json').write_text(json.dumps(result,indent=2))
+        'finalDatabase':final_database,'fullE2E':'NOT RUN' if interactive else 'case3',
+        'exactFinalOrderReconciliation':'NOT RUN (snapshot before load stop)' if interactive else 'PASS'}
+(base/('demo-measurement.json' if interactive else 'verification.json')).write_text(json.dumps(result,indent=2))
 print(json.dumps(result,indent=2))
 
-if not visible:
+if not visible and not interactive:
     raise SystemExit('Functional checks passed, but contention effect is insufficient; calibration required')

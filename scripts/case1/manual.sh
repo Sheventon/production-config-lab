@@ -1,28 +1,13 @@
 #!/usr/bin/env bash
 source "$(dirname "$0")/common.sh"
 require_prepared
-mode=${1:-observe}
-if [[ "$mode" == mark ]]; then
-  [[ -s "$WORK/observer-action" ]] || fail "Start case1-observe before push"
-  action=$(cat "$WORK/observer-action")
-  [[ "$action" == change || "$action" == rollback ]] || fail "Invalid observer action"
-  connect_repo mark
-  sha=$(remote_head)
-  jq -n --arg sha "$sha" --argjson t0 "$(clock)"     '{revision:$sha,t0:$t0,t0Meaning:"operator marker after Git push acknowledgement",markerLagSeconds:null}'     >"$EVIDENCE/$action/push-ack.json.tmp"
-  mv "$EVIDENCE/$action/push-ack.json.tmp" "$EVIDENCE/$action/push-ack.json"
-  source "$ROOT/scripts/lib/annotations.sh"
-  lab_annotate "$EVIDENCE" case1 git_push "$(jq -r .t0 "$EVIDENCE/$action/push-ack.json")" "Case 1 $action — manual marker after Git push; lag unknown"
-  exit
-fi
-[[ "$mode" == observe ]] || fail "Use observe or mark"
-action=${EVENT:-change}
-[[ "$action" == change || "$action" == rollback ]] || fail "EVENT must be change or rollback"
+[[ "${1:-observe}" == observe ]] || fail 'Use observe'
+action=change
 source "$(dirname "$0")/observation.sh"
 lock="$STATE/case1/action.lock"
 mkdir "$lock" || fail "Another case1 action is active"
 cleanup_manual() {
   case_cleanup
-  rm -f "$WORK/observer-action"
   rmdir "$lock"
 }
 trap cleanup_manual EXIT
@@ -36,14 +21,6 @@ target=increased
 heap=-Xmx512m
 limit=1Gi
 reference="$EVIDENCE/before.json"
-if [[ "$action" == rollback ]]; then
-  expected=$(jq -er '.revision' "$EVIDENCE/change/timing.json")
-  old_mode=increased
-  target=baseline
-  heap=-Xmx256m
-  limit=512Mi
-  reference="$EVIDENCE/change/after.json"
-fi
 [[ "$(remote_head)" == "$expected" ]] || fail "Remote moved before observation"
 load_active && k6_ready || fail "Start load first"
 wait_until 30 "unchanged initial pair" stable_pair "$expected" "$old_mode" "$step"
@@ -51,17 +28,25 @@ cmp -s "$reference" "$step/state.json" || fail "Unexpected Pod replacement befor
 cp "$step/state.json" "$step/before.json"
 render "$step/render-before"
 watch_shutdown
-printf '%s\n' "$action" >"$WORK/observer-action"
-printf 'Observer ready. Edit/commit/push %s, then make case1-mark with the same RUN_ID.\n' "$LIVE"
+printf 'Ready: edit %s (heap 512m, memory limit 1Gi), commit and push. No marker command needed.\n' "$LIVE"
 deadline=$((SECONDS+120))
 last_old=$(clock)
 first_new=null
 while [[ ! -f "$step/push-ack.json" ]]; do
   now=$(clock)
   head=$(remote_head)
-  if [[ "$head" == "$expected" ]]; then last_old=$now; elif [[ "$first_new" == null ]]; then first_new=$now; fi
-  (( SECONDS < deadline )) || fail "Manual push/marker timed out"
-  sleep 1
+  if [[ "$head" == "$expected" ]]; then
+    last_old=$now
+  elif [[ "$first_new" == null ]]; then
+    first_new=$(clock)
+    jq -n --arg sha "$head" --argjson t0 "$first_new" '{revision:$sha,t0:$t0,t0Meaning:"first observed remote HEAD (not push acknowledgement)",markerLagSeconds:null}' >"$step/push-ack.json.tmp"
+    mv "$step/push-ack.json.tmp" "$step/push-ack.json"
+    source "$ROOT/scripts/lib/annotations.sh"
+    lab_annotate "$EVIDENCE" case1 git_push "$first_new" 'GitOps commit first observed; push acknowledgement time unknown'
+    break
+  fi
+  (( SECONDS < deadline )) || fail "Manual push timed out"
+  sleep 2
 done
 sha=$(jq -er '.revision' "$step/push-ack.json")
 t0=$(jq -er '.t0' "$step/push-ack.json")
@@ -78,5 +63,5 @@ jq -n --argjson lastOld "$last_old" --argjson firstNew "$first_new"   '{lastObse
 map=$(jq -er '.deployment.spec.template.spec.containers[0].envFrom[0].configMapRef.name' "$step/render-after.json")
 observe_rollout "$target" "$limit" "$map" "$sha" "$t0"
 
-jq '.+{timingOrigin:"manual marker after Git acknowledgement",ackLatencyStatus:"NOT RUN",markerLagSeconds:null}' "$step/timing.json" >"$step/timing.json.tmp"
+jq --arg origin "$(jq -r .t0Meaning "$step/push-ack.json")" '.+{timingOrigin:$origin,ackLatencyStatus:"NOT RUN",markerLagSeconds:null,observedToAllSeconds:.convergenceSeconds,convergenceSeconds:null,withinTarget:null}' "$step/timing.json" >"$step/timing.json.tmp"
 mv "$step/timing.json.tmp" "$step/timing.json"

@@ -34,8 +34,10 @@ if case in ('1','3'):
  result['responsesByPodUid']=counts
  if points:
   before=json.loads((base/'before.json').read_text());expected={p.get('uid',p.get('podUid')) for p in before}
-  if case=='1' and (base/'rollback/after.json').exists():
-   expected|={p['uid'] for p in json.loads((base/'change/after.json').read_text())};expected|={p['uid'] for p in json.loads((base/'rollback/after.json').read_text())}
+  if case=='1':
+   for step in ('change','rollback'):
+    path=base/step/'after.json'
+    if path.exists():expected|={p['uid'] for p in json.loads(path.read_text())}
   assert sum(counts.values())==result['requests'],'Local k6 points are incomplete or invalid; possible log truncation'
   assert expected<=set(counts),'k6 did not reach every expected Pod'
   result['podCoverage']='PASS'

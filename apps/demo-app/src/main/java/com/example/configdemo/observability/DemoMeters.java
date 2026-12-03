@@ -2,7 +2,6 @@ package com.example.configdemo.observability;
 
 import com.example.configdemo.config.EffectiveStatusPolicy;
 import com.example.configdemo.config.PodIdentity;
-import com.example.configdemo.config.ReportPolicy;
 import io.micrometer.core.instrument.FunctionCounter;
 import io.micrometer.core.instrument.Gauge;
 import io.micrometer.core.instrument.binder.MeterBinder;
@@ -13,13 +12,12 @@ import org.springframework.context.annotation.Configuration;
 class DemoMeters {
 
     @Bean
-    MeterBinder policyMeters(PodIdentity identity, EffectiveStatusPolicy status, ReportPolicy report) {
+    MeterBinder policyMeters(PodIdentity identity, EffectiveStatusPolicy status) {
         return registry -> {
             registry.gauge("demo.jvm.max.heap.bytes", identity, PodIdentity::maxHeapBytes);
             registry.gauge("demo.status.read.timeout.seconds", status,
                     policy -> policy.snapshot().readTimeout().toNanos() / 1_000_000_000.0);
             registry.gauge("demo.status.max.attempts", status, policy -> policy.snapshot().maxAttempts());
-            registry.gauge("demo.report.max.page.size", report, ReportPolicy::maxPageSize);
             if (status.state().effectiveGitSha() != null) {
                 Gauge.builder("demo.config.effective.revision", status, policy -> policy.snapshot().revision())
                         .tag("source", "config_server").register(registry);

@@ -6,3 +6,8 @@ artifacts/
 .DS_Store
 
 http-client.private.env.json
+
+# Local secrets and Python bytecode
+/http/.private.*
+__pycache__/
+*.pyc

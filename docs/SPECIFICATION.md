@@ -1,5 +1,8 @@
 # Техническое задание — Production Configuration Lab
 
+> **Действующая редакция: local registry & demo runner.** См. [LOCAL_SIMPLIFICATION.md](LOCAL_SIMPLIFICATION.md), [demo-runbook.md](demo-runbook.md) и корневой Makefile. Старые команды, bootstrap с build/seed/reset, kind load и пятый watcher-dashboard относятся к предыдущей редакции. Действующий интерфейс: up/release/demo/e2e/reset/down/test; четыре компактных dashboard, без watcher. Сохранены бизнес-инварианты и реальные E2E; исторические PASS не доказывают эту редакцию. Проверки на целевом кластере — NOT RUN до нового прогона.
+
+
 **Уточнение этапа 09.** Пользователь повторно подтвердил: Watcher не выполнять. Командный контракт/E2E/нагрузки относятся только к кейсам1–3; watcher-enable/case4/e2e-extra не поставляются. Пятый inactive dashboard этапа08 остаётся информационным.
 
 **Уточнение этапа 08 от 2 декабря 2026.** По последнему заданию поставляются четыре core dashboards и пятый информационный `lab-watcher`, явно INACTIVE/No data в prod. Это возвращает только dashboard, без Watcher, overlay, stage 07 или extra E2E; AC-17 остаётся исключённым (NOT RUN).

@@ -105,7 +105,7 @@ fault_off() {
 # Flag polling and job counters evolve independently of status policy refresh.
 same_status_policy() {
   jq -e -s '
-    def policy: map({podUid,jvmStartedAt,imageID,configMode,effectiveRevision,statusPolicy,reportPolicy,
+    def policy: map({podUid,jvmStartedAt,imageID,configMode,effectiveRevision,statusPolicy,
       receivedGitSha,receivedRevision,effectiveGitSha,refreshGeneration,lastPolicyApply,lastPolicyError,
       flag:(if .flag==null then null else (.flag|{desiredEnabled,revision,updatedAt}) end)});
     (.[0]|policy)==(.[1]|policy)' "$1" "$2" >/dev/null

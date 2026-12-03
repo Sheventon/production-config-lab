@@ -2,8 +2,8 @@
 source "$(dirname "$0")/common.sh"
 source "$ROOT/scripts/case2/load.sh"
 action=${1:-}
-case "$action" in e2e|prepare|fault|change|refresh|verify|fault-off|rollback|load|load-wait|invalid|recovery) ;; *) fail "Unknown case2 action";; esac
-if [[ "$action" == e2e || "$action" == prepare ]]; then
+case "$action" in demo|e2e|prepare|fault|change|refresh|verify|fault-off|rollback|load|load-wait|invalid|recovery) ;; *) fail "Unknown case2 action";; esac
+if [[ "$action" == e2e || "$action" == prepare || "$action" == demo ]]; then
   [[ ! -e "$E" ]] || fail "Use a fresh RUN_ID"
 else
   [[ -s "$E/before.json" ]] || fail "First run case2-prepare"
@@ -15,7 +15,7 @@ cleanup() {
   local rc=$?
   set +e
   if "$server_down"; then kube -n platform scale deploy/config-server --replicas=1 >/dev/null; fi
-  if "$fault_active" && [[ "$action" == e2e || "$rc" != 0 ]]; then fault_off; fi
+  if "$fault_active" && [[ "$action" == e2e || "$action" == demo || "$rc" != 0 ]]; then fault_off || rc=1; fi
   load_unlock
   stop_forwards
   rm -f "$OPERATOR_CURL"
@@ -35,6 +35,7 @@ source "$ROOT/scripts/case2/annotate.sh"
 source "$ROOT/scripts/case2/flow.sh"
 
 case "$action" in
+  demo) source "$ROOT/scripts/case2/demo.sh"; interactive_demo;;
   e2e) e2e;;
   prepare) prepare;;
   fault) fault_on;;

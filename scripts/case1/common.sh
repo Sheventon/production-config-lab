@@ -29,7 +29,7 @@ printf 'header = "Authorization: Bearer %s"\n' "$(cat "$STATE/credentials/operat
 clock() { jq -n now; }
 
 require_prepared() {
-  [[ -s "$EVIDENCE/prepare.json" ]] || fail "Run make case1-prepare with RUN_ID=$RUN_ID"
+  [[ -s "$EVIDENCE/prepare.json" ]] || fail "Run make demo CASE=1 (or the automated E2E preparation)"
 }
 
 k6_ready() {

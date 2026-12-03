@@ -1,5 +1,8 @@
 # Архитектура v3.0 · предложение этапа 00
 
+> **Действующая редакция: local registry & demo runner.** См. [LOCAL_SIMPLIFICATION.md](LOCAL_SIMPLIFICATION.md), [demo-runbook.md](demo-runbook.md) и корневой Makefile. Старые команды, bootstrap с build/seed/reset, kind load и пятый watcher-dashboard относятся к предыдущей редакции. Действующий интерфейс: up/release/demo/e2e/reset/down/test; четыре компактных dashboard, без watcher. Сохранены бизнес-инварианты и реальные E2E; исторические PASS не доказывают эту редакцию. Проверки на целевом кластере — NOT RUN до нового прогона.
+
+
 Утверждена для кейсов 1–3. Контракты и численные цели заданы в [ТЗ](SPECIFICATION.md). Статус реализации и расхождения с рабочим деревом приведены в [плане](IMPLEMENTATION_PLAN.md). Здесь описан проект конечного стенда.
 
 ## Что работает в стенде

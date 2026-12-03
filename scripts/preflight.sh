@@ -9,6 +9,7 @@ for image in "$POSTGRES_IMAGE" "$WIREMOCK_IMAGE" "$PROMETHEUS_IMAGE" "$K6_IMAGE"
 done
 [[ "$(kind version)" == "kind $KIND_VERSION "* ]] || fail "Expected kind $KIND_VERSION"
 [[ "$(helm version --short)" == "$HELM_VERSION"+* ]] || fail "Expected Helm $HELM_VERSION"
+if [[ "${SKIP_JAVA:-0}" != 1 ]]; then
 java_command=java
 if [[ -n "${JAVA_HOME:-}" ]]; then
   java_command="$JAVA_HOME/bin/java"
@@ -16,6 +17,7 @@ fi
 java_version=$("$java_command" -version 2>&1) || fail "Java is unavailable at $java_command"
 [[ "$java_version" == *'version "25"'* || "$java_version" == *'version "25.'* ]] ||
   fail "Select Java 25 using JAVA_HOME or PATH"
+fi
 client_minor=$(kubectl version --client -o json | jq -er '.clientVersion | select(.major == "1") | .minor | tonumber') ||
   fail "Could not identify the kubectl client version"
 node_version=${KIND_NODE_IMAGE#*:v}
@@ -39,4 +41,4 @@ else
     fail "Refusing to reuse a cluster named $LAB_CLUSTER without the dedicated kubeconfig"
   fi
 fi
-printf 'PASS: Docker %s, kind %s, Helm %s, Java 25. Bootstrap negotiates random loopback ports.\n'   "$docker_info" "$KIND_VERSION" "$HELM_VERSION"
+printf 'PASS: Docker %s, kind %s, Helm %s, preflight completed. Local access uses fixed loopback ports.\n'   "$docker_info" "$KIND_VERSION" "$HELM_VERSION"

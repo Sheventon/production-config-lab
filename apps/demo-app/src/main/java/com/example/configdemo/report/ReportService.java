@@ -1,30 +1,21 @@
 package com.example.configdemo.report;
 
-import java.util.List;
 import java.util.UUID;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
-import java.util.stream.IntStream;
 
-import com.example.configdemo.config.ReportPolicy;
 import org.springframework.stereotype.Service;
 
 @Service
 public class ReportService {
 
-    record Row(int id, String label) {}
-    record Report(int requestedLimit, int effectiveLimit, int returnedCount, long revision, List<Row> rows) {}
-
-    private final ReportPolicy policy;
-
     private final JdbcClient jdbc;
     private final int batchSize;
 
-    ReportService(ReportPolicy policy, JdbcClient jdbc, @Value("${demo.jobs.batch-size:200}") int batchSize) {
+    ReportService(JdbcClient jdbc, @Value("${demo.jobs.batch-size:200}") int batchSize) {
         if (batchSize < 1 || batchSize > 1000) throw new IllegalArgumentException("Batch size must be in 1..1000");
-        this.policy = policy;
         this.jdbc = jdbc;
         this.batchSize = batchSize;
     }
@@ -58,10 +49,4 @@ public class ReportService {
         return jdbc.sql("SELECT COUNT(*) FROM orders WHERE NOT report_processed").query(Long.class).single();
     }
 
-
-    Report generate(int limit) {
-        int effective = Math.min(limit, policy.maxPageSize());
-        var rows = IntStream.rangeClosed(1, effective).mapToObj(id -> new Row(id, "synthetic-" + id)).toList();
-        return new Report(limit, effective, rows.size(), policy.revision(), rows);
-    }
 }

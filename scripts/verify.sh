@@ -106,7 +106,10 @@ prom_account=system:serviceaccount:monitoring:prometheus
 } >"$evidence/rbac.txt"
 for ns in demo platform argocd monitoring; do
   kube -n "$ns" get svc -o json |
-    jq -e 'all(.items[]; .spec.type == "ClusterIP" and ((.spec.externalIPs // []) | length) == 0)' >/dev/null
+    jq -e 'all(.items[]; ((.spec.externalIPs // []) | length) == 0 and
+      (.spec.type == "ClusterIP" or (.spec.type == "NodePort" and .metadata.labels["io.config-lab.owner"] == "local-access" and
+      (.metadata.name|test("^lab-local-(production-config-demo|grafana|argocd-server|prometheus|alertmanager)$")) and
+      all(.spec.ports[]; .nodePort == 30080 or .nodePort == 30300 or .nodePort == 30443 or .nodePort == 30900 or .nodePort == 30903))))' >/dev/null
 done
 
 forward monitoring svc/prometheus 9090 "$evidence/forward-prometheus.log"

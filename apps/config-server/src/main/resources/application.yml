@@ -34,7 +34,7 @@ management:
         enabled: true
       group:
         readiness:
-          include: readinessState,rabbit
+          include: readinessState
 
 lab:
   operator-token: ${LAB_OPERATOR_TOKEN}

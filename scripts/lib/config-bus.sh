@@ -10,15 +10,8 @@ install_config_bus() {
     kube -n demo get secret rabbit-bus -o json | jq -jer '.data.password | @base64d' |
       cmp -s "$credentials/rabbit-bus" - || fail "RabbitMQ Secret mismatch between namespaces"
   fi
-  local chart=infra/charts/config-bus key server_image
-  key=$(shasum -a 256 apps/config-server/build/libs/config-server.jar apps/config-server/Dockerfile |
-    shasum -a 256 | cut -c 1-20)
-  server_image="config-lab-server:lab-$key"
-  if ! docker image inspect "$server_image" >/dev/null 2>&1; then
-    python3 "$ROOT/scripts/deadline.py" 600 docker build -f apps/config-server/Dockerfile -t "$server_image" . >"$STATE/config-server-image.log" 2>&1
-  fi
-  assert_lab
-  python3 "$ROOT/scripts/deadline.py" 180 kind load docker-image "$server_image" --name "$LAB_CLUSTER" >"$STATE/config-server-load.log" 2>&1
+  local chart=infra/charts/config-bus server_image="$SERVER_IMAGE"
+  registry_has "$server_image" || fail 'Config Server image missing from local Registry'
   helm show chart "$chart" | grep -Fxq "version: $CONFIG_BUS_CHART_VERSION" || fail "Unexpected Config Bus chart version"
   local values=(--set-string "images.rabbitmq=$RABBITMQ_IMAGE" --set-string "images.configServer=$server_image")
   helm lint "$chart" "${values[@]}" >"$STATE/config-bus-lint.log"
@@ -30,5 +23,5 @@ install_config_bus() {
   http --fail "$FORWARD_URL/production-config-demo/prod/main" |
     jq -e 'select(.version|test("^[a-f0-9]{40}$")) |
       {version,revision:[.propertySources[].source["demo.status-policy.revision"] | select(. != null)][0]}' \
-    >"$STATE/config-server-baseline.json"
+    >"$STATE/config-server-current.json"
 }

@@ -1,5 +1,8 @@
 # Матрица приёмки v3.0
 
+> **Действующая редакция: local registry & demo runner.** См. [LOCAL_SIMPLIFICATION.md](LOCAL_SIMPLIFICATION.md), [demo-runbook.md](demo-runbook.md) и корневой Makefile. Старые команды, bootstrap с build/seed/reset, kind load и пятый watcher-dashboard относятся к предыдущей редакции. Действующий интерфейс: up/release/demo/e2e/reset/down/test; четыре компактных dashboard, без watcher. Сохранены бизнес-инварианты и реальные E2E; исторические PASS не доказывают эту редакцию. Проверки на целевом кластере — NOT RUN до нового прогона.
+
+
 Изменение 2 декабря 2026 — два GitHub repo пользователя, публичное Git-чтение и отдельный защищённый локальный Bus Refresh. Gitea/Monitor/webhook исключены по согласованию. Старые PASS относятся к указанным историческим прогонам, текущая миграционная evidence отмечена отдельно. Отсутствие webhook и входящего публичного адреса не является блокером.
 
 Основание — [ТЗ, §15](SPECIFICATION.md). Пути в последней колонке относятся к будущему `artifacts/<run-id>/`. Для действий caseN сохранять также caseN/{before.json,after.json,timeline.json,verification.json,k6-summary.json,logs/}. Для повторов раздельные run-id. Запись в матрице задаёт проверку и место для результата. Старые артефакты не относятся к запускам v3.

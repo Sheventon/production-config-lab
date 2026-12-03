@@ -48,7 +48,7 @@ Server(('127.0.0.1',int(sys.argv[-1].split(':')[0])),Handler).serve_forever()
  def test_wrong_teardown_confirmation_rejects_before_any_cluster_call(self):
   r=run('bash','scripts/teardown.sh',env={'CONFIRM':'other'});self.assertNotEqual(r.returncode,0);self.assertIn('CONFIRM=config-lab',r.stderr)
  def test_unknown_case_rejects_before_docker(self):
-  for cmd in ['scripts/load.sh','scripts/manual.sh']:
+  for cmd in ['scripts/load.sh','scripts/demo.sh']:
    r=run('bash',cmd,'start',env={'CASE':'4'});self.assertNotEqual(r.returncode,0);self.assertIn('CASE=1,2,3',r.stderr)
  def test_duration_minutes_seconds_and_invalid_input(self):
   for value,expected in [('6m','360'),('180s','180')]:

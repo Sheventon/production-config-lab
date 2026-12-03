@@ -1,5 +1,8 @@
 # AGENTS.md — Production Configuration Lab v3.0
 
+**Последнее решение пользователя: Production Alignment & Simplification.** Актуальный контракт — `docs/LOCAL_SIMPLIFICATION.md`, `README.md`, `docs/demo-runbook.md`. Он имеет приоритет над прежними требованиями к Make targets, bootstrap/build/reset, kind load, manual markers и watcher-dashboard. Только локальный Docker Registry и release pipeline; GitHub repos прежние; четыре dashboards (без watcher). `make demo CASE=1|2|3` автоматизирует fixture/load/evidence, но Git push, ручной Bus Refresh и PUT флага выполняет оператор. `up` не изменяет Git/данные, `release` выполняет обычный push только в разрешённый GitOps repo и seed пустого согласованного repo, `reset`/`e2e` явные. Сохранить LKG, validation, security, transaction correctness и реальные проверки. Не выдавать интерактивный demo за полный E2E. Не менять удалённые репозитории и кластер в процессе статического применения patch; запуск release/reset/e2e согласовать. Старые PASS не подтверждают эту редакцию.
+
+
 **Уточнение этапа 09.** Пользователь повторно подтвердил: Watcher не выполнять. Командный контракт/E2E/нагрузки относятся только к кейсам1–3; watcher-enable/case4/e2e-extra не поставляются. Пятый inactive dashboard этапа08 остаётся информационным.
 
 **Уточнение этапа 08 от 2 декабря 2026.** По последнему заданию поставляются четыре core dashboards и пятый информационный `lab-watcher`, явно INACTIVE/No data в prod. Это возвращает только dashboard, без Watcher, overlay, stage 07 или extra E2E; AC-17 остаётся исключённым (NOT RUN).

@@ -1,5 +1,8 @@
 # Измеренные результаты этапа 06
 
+> **Действующая редакция: local registry & demo runner.** См. [LOCAL_SIMPLIFICATION.md](LOCAL_SIMPLIFICATION.md), [demo-runbook.md](demo-runbook.md) и корневой Makefile. Старые команды, bootstrap с build/seed/reset, kind load и пятый watcher-dashboard относятся к предыдущей редакции. Действующий интерфейс: up/release/demo/e2e/reset/down/test; четыре компактных dashboard, без watcher. Сохранены бизнес-инварианты и реальные E2E; исторические PASS не доказывают эту редакцию. Проверки на целевом кластере — NOT RUN до нового прогона.
+
+
 2 декабря 2026, существующий ARM64 kind config-lab. Один business image, один Deployment, две реплики. Business imageID `sha256:0d8adcb435d87fe8fa350b2f320c84a2252c79127af7aebd001d0106611490b1`. Docker сообщает 14 CPU и 12 375 146 496 bytes RAM. PostgreSQL limit 1 CPU/512Mi, приложение limit 1 CPU/512Mi и heap 256m на JVM. GA/BOM/Wrapper версии не менялись.
 
 До сравнения в GitOps зафиксированы Hikari max 4 на JVM, batch 1000, fixed delay 100ms, один batch на JVM; poll 3s, stale 15s. Подготовка bounded SQL добавила 1 500 000 синтетических orders, отдельно от HTTP committed counter. Во время ON→OFF→ON менялся только DB boolean через protected PUT. Seed, image build/deployment и подготовительный OFF находятся вне сравнительных окон.

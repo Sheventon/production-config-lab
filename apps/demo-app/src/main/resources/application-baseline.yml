@@ -1,7 +1,0 @@
-# Temporary phase 03 wiring. Config Server/Bus delivery is verified in phase 05.
-spring:
-  cloud:
-    config:
-      enabled: false
-    bus:
-      enabled: false

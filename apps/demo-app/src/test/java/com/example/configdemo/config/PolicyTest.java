@@ -12,9 +12,6 @@ import org.springframework.core.env.SystemEnvironmentPropertySource;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.ValueSource;
-import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.cloud.context.scope.refresh.RefreshScope;
 import org.springframework.context.annotation.Bean;
@@ -47,7 +44,6 @@ class PolicyTest {
         contextRunner().run(context -> {
             assertThat(context).hasNotFailed();
             assertThat(context.getBean(EffectiveStatusPolicy.class).snapshot().readTimeout()).isEqualTo(Duration.ofSeconds(4));
-            assertThat(context.getBean(ReportPolicy.class).maxPageSize()).isEqualTo(500);
         });
     }
 
@@ -65,23 +61,14 @@ class PolicyTest {
                 Duration.ofMillis(500), Duration.ofSeconds(4), 3, Duration.ofMillis(100)));
     }
 
-    @ParameterizedTest
-    @ValueSource(ints = {0, 1001})
-    @DisplayName("Snapshot отчётов ограничивает max-page-size диапазоном 1–1000")
-    void rejectsInvalidPageSize(int pageSize) {
-        assertThatIllegalArgumentException().isThrownBy(() -> new ReportPolicy(1, pageSize));
-    }
-
     private ApplicationContextRunner contextRunner() {
         return new ApplicationContextRunner().withUserConfiguration(PolicyConfiguration.class)
                 .withPropertyValues("demo.status-policy.revision=1", "demo.status-policy.connect-timeout=500ms",
                         "demo.status-policy.read-timeout=4s", "demo.status-policy.max-attempts=2",
-                        "demo.status-policy.retry-backoff=100ms", "demo.report.revision=1",
-                        "demo.report.max-page-size=500");
+                        "demo.status-policy.retry-backoff=100ms");
     }
 
     @Configuration(proxyBeanMethods = false)
-    @EnableConfigurationProperties(ReportPolicy.class)
     @Import({StatusPolicyCandidate.class, EffectiveStatusPolicy.class})
     static class PolicyConfiguration {
         @Bean

@@ -66,9 +66,9 @@ spec:
           configMap:
             name: $name
 YAML
+  register_load 1
   wait_until 60 "first real k6 request" k6_ready
   load_active || fail "k6 completed before the case could start"
-  register_load 1
   printf 'k6 is sending %s requests/s (%ss). RUN_ID=%s\n' "$rate" "$seconds" "$RUN_ID"
   ;;
 stop|wait)

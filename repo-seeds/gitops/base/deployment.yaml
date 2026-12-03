@@ -28,7 +28,7 @@ spec:
       containers:
         - name: app
           image: production-config-demo:bootstrap
-          imagePullPolicy: Never
+          imagePullPolicy: IfNotPresent
           securityContext:
             allowPrivilegeEscalation: false
             capabilities:

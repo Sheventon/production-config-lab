@@ -27,7 +27,7 @@ spec:
       containers:
         - name: config-server
           image: {{ required "images.configServer is required" .Values.images.configServer | quote }}
-          imagePullPolicy: Never
+          imagePullPolicy: IfNotPresent
           args: []
           securityContext:
             allowPrivilegeEscalation: false

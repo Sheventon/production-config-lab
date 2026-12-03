@@ -1,5 +1,8 @@
 # Границы проверенного стенда
 
+> **Действующая редакция: local registry & demo runner.** См. [LOCAL_SIMPLIFICATION.md](LOCAL_SIMPLIFICATION.md), [demo-runbook.md](demo-runbook.md) и корневой Makefile. Старые команды, bootstrap с build/seed/reset, kind load и пятый watcher-dashboard относятся к предыдущей редакции. Действующий интерфейс: up/release/demo/e2e/reset/down/test; четыре компактных dashboard, без watcher. Сохранены бизнес-инварианты и реальные E2E; исторические PASS не доказывают эту редакцию. Проверки на целевом кластере — NOT RUN до нового прогона.
+
+
 - Один local kind на общей машине: PostgreSQL ограничен1CPU, JVM pool4/batch1000/100ms. Это калибровка учебной нагрузки, не production benchmark/SLO. Нулевые ошибки и улучшение p95 относятся к конкретному RUN_ID, не обещают zero downtime или эффект на другом hardware.
 - Миллионы синтетических orders поддерживают backlog и реальные SQL затраты case3. Для cases1/2 такой объём не требуется. Prepare bounded≤2m/chunks100k добавляет данные; reset/rollback не удаляют их. Повторные репетиции увеличивают DB/disk/scan cost. HTTP committed counter не включает SQL seed.
 - Флаг в общей business DB; полный DB outage затрагивает и orders, и admin PUT. Cache cold/unknown/stale OFF; sync failure не продлевает freshness. Уже допущенный batch может закончиться, прекращение новых admissions проверяется после convergence+drain.

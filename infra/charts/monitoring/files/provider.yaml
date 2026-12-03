@@ -7,6 +7,6 @@ providers:
     type: file
     disableDeletion: false
     allowUiUpdates: false
-    updateIntervalSeconds: 10
+    updateIntervalSeconds: 30
     options:
       path: /var/lib/grafana/dashboards

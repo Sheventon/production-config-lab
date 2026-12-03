@@ -55,14 +55,19 @@ cleanup_ports() {
   local pid
   for pid in "${PIDS[@]+"${PIDS[@]}"}"; do kill "$pid" 2>/dev/null || true; done
   for pid in "${PIDS[@]+"${PIDS[@]}"}"; do wait "$pid" 2>/dev/null || true; done
-  rm -f "$lock/pid"; rmdir "$lock"
+  rm -f "$lock/pid" "$STATE/ports.ready"; rmdir "$lock"
 }
 trap cleanup_ports EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
 : >"$STATE/ports/supervisors.tsv"
 bound_ports=" "
+mode=${LAB_ACCESS_MODE:-forward}
+[[ "$mode" == forward || "$mode" == nodeport ]] || fail 'Invalid access mode'
+# Config Server is always loopback-forwarded: the management filter requires it.
+
 while read -r namespace service remote port protocol path; do
+  [[ "$mode" != nodeport || "$service" == config-server ]] || continue
   [[ "$port" =~ ^[1-9][0-9]{3,4}$ ]] && ((port<=65535)) || fail 'Invalid local port'
   [[ "$bound_ports" != *" $port "* ]] || fail "Duplicate local port"
   bound_ports+="$port "
@@ -71,12 +76,12 @@ while read -r namespace service remote port protocol path; do
   pid=$!; PIDS+=("$pid")
   printf '%s\t%s\t%s\t%s\t%s\n' "$pid" "$service" "$port" "$protocol" "$path" >>"$STATE/ports/supervisors.tsv"
 done <<PORTS
-argocd argocd-server 443 ${LAB_ARGO_PORT:-18443} https /healthz
-monitoring prometheus 9090 ${LAB_PROMETHEUS_PORT:-19090} http /-/healthy
-demo production-config-demo 8080 ${LAB_APP_PORT:-18080} http /actuator/health/liveness
-platform config-server 8888 ${LAB_CONFIG_PORT:-18888} http /actuator/health/liveness
-monitoring grafana 3000 ${LAB_GRAFANA_PORT:-13000} http /api/health
-monitoring alertmanager 9093 ${LAB_ALERTMANAGER_PORT:-19093} http /-/healthy
+argocd argocd-server 443 18443 https /healthz
+monitoring prometheus 9090 19090 http /-/healthy
+demo production-config-demo 8080 18080 http /actuator/health/liveness
+platform config-server 8888 18888 http /actuator/health/liveness
+monitoring grafana 3000 13000 http /api/health
+monitoring alertmanager 9093 19093 http /-/healthy
 PORTS
 ports_ready() {
   python3 - "$STATE/ports/supervisors.tsv" <<'PY' || return 1
@@ -96,6 +101,14 @@ PY
   done <"$STATE/ports/supervisors.tsv"
 }
 wait_until 25 'all localhost port forwards' ports_ready
-printf 'Ready: Argo https://127.0.0.1:%s, app http://127.0.0.1:%s, Config Server http://127.0.0.1:%s\n' "${LAB_ARGO_PORT:-18443}" "${LAB_APP_PORT:-18080}" "${LAB_CONFIG_PORT:-18888}"
-printf 'Grafana http://127.0.0.1:%s, Prometheus http://127.0.0.1:%s, Alertmanager http://127.0.0.1:%s\n' "${LAB_GRAFANA_PORT:-13000}" "${LAB_PROMETHEUS_PORT:-19090}" "${LAB_ALERTMANAGER_PORT:-19093}"
+if [[ "$mode" == nodeport ]]; then
+  nodeports_ready() {
+    port_healthy http 18080 /actuator/health/liveness && port_healthy http 13000 /api/health &&
+      port_healthy https 18443 /healthz && port_healthy http 19090 /-/healthy && port_healthy http 19093 /-/healthy
+  }
+  wait_until 15 'loopback NodePorts' nodeports_ready
+fi
+printf '%s %s\n' "$$" "$mode" >"$STATE/ports.ready"
+printf 'Ready: Argo https://127.0.0.1:%s, app http://127.0.0.1:%s, Config Server http://127.0.0.1:%s\n' "18443" "18080" "18888"
+printf 'Grafana http://127.0.0.1:%s, Prometheus http://127.0.0.1:%s, Alertmanager http://127.0.0.1:%s\n' "13000" "19090" "19093"
 wait

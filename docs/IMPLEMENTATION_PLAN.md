@@ -1,5 +1,8 @@
 # План реализации v3.0
 
+> **Действующая редакция: local registry & demo runner.** См. [LOCAL_SIMPLIFICATION.md](LOCAL_SIMPLIFICATION.md), [demo-runbook.md](demo-runbook.md) и корневой Makefile. Старые команды, bootstrap с build/seed/reset, kind load и пятый watcher-dashboard относятся к предыдущей редакции. Действующий интерфейс: up/release/demo/e2e/reset/down/test; четыре компактных dashboard, без watcher. Сохранены бизнес-инварианты и реальные E2E; исторические PASS не доказывают эту редакцию. Проверки на целевом кластере — NOT RUN до нового прогона.
+
+
 Изменение GitHub/case2 от 2 декабря 2026 утверждено пользователем. Миграция03–05 завершена; этап06 реализован, monitoring этап08 проверен. Gitea, Config Monitor и webhook исключены. `case2-change` делает только Git commit/push, `case2-refresh` отдельно вызывает защищённый локальный стандартный Bus Refresh. Явные Git push / Bus Refresh annotations и actual Grafana panels проверены на этапе08; текущие повторные проверки относятся к этапу10. Этап06 подтверждён своей evidence, общая репетиция остаётся отдельной работой. Исторические отчёты не заменяют повторную GitHub runtime evidence.
 
 Утверждённый план трёх кейсов по [руководству](CODEX_PROMPTS_RU.md). Каждый этап получает собственное разрешение. Перед закрытием — релевантные тесты, проверка diff, обновление карты, статусов и фактических путей evidence. Новые JUnit-тесты, включая параметризованные, получают @DisplayName с описанием поведения.

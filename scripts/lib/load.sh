@@ -12,6 +12,12 @@ register_load() {
   kube -n demo get job "$JOB" -o json | jq --arg case "$case_number" --arg run "$RUN_ID" \
     '{case:$case,runId:$run,job:.metadata.name,uid:.metadata.uid}' >"$STATE/active-load.json.tmp"
   mv "$STATE/active-load.json.tmp" "$STATE/active-load.json"
+  local uid
+  uid=$(jq -er .uid "$STATE/active-load.json")
+  # The smoke test shares lab-k6-smoke; only unique per-run script ConfigMaps are owned.
+  if [[ "$case_number" =~ ^[123]$ ]]; then
+    kube -n demo patch configmap "$JOB-script" --type=merge -p "$(jq -nc --arg name "$JOB" --arg uid "$uid" '{metadata:{ownerReferences:[{apiVersion:"batch/v1",kind:"Job",name:$name,uid:$uid}]}}')" >/dev/null
+  fi
   load_unlock
 }
 load_duration() {

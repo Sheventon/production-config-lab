@@ -67,7 +67,7 @@ public class ReportGenerationJob {
         }
     }
 
-    @Scheduled(fixedDelayString = "${demo.jobs.backlog-interval:3s}", scheduler = "reportScheduler")
+    @Scheduled(fixedDelayString = "${demo.jobs.backlog-interval:15s}", scheduler = "reportScheduler")
     public void sampleBacklog() {
         try {
             backlog = reports.pendingOrders();

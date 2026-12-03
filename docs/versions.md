@@ -1,5 +1,8 @@
 # Проверенные версии · этап 01 · 2 декабря 2026
 
+> **Действующая редакция: local registry & demo runner.** См. [LOCAL_SIMPLIFICATION.md](LOCAL_SIMPLIFICATION.md), [demo-runbook.md](demo-runbook.md) и корневой Makefile. Старые команды, bootstrap с build/seed/reset, kind load и пятый watcher-dashboard относятся к предыдущей редакции. Действующий интерфейс: up/release/demo/e2e/reset/down/test; четыре компактных dashboard, без watcher. Сохранены бизнес-инварианты и реальные E2E; исторические PASS не доказывают эту редакцию. Проверки на целевом кластере — NOT RUN до нового прогона.
+
+
 Этап 01 — PASS. Разрешены согласованные GA-зависимости с strict locking, собраны оба приложения, запущен бизнес-JAR и бизнес-образ. Фактическая [evidence](../artifacts/v3-phase01/verification.json) относится к этому дереву. Проверка механизмов на двух Pod относится к следующим этапам.
 
 | Компонент | Версия | Подтверждение |

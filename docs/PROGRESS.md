@@ -1,5 +1,14 @@
 # Ход работ v3.0 · 3 декабря 2026
 
+> **Действующая редакция: local registry & demo runner.** См. [LOCAL_SIMPLIFICATION.md](LOCAL_SIMPLIFICATION.md), [demo-runbook.md](demo-runbook.md) и корневой Makefile. Старые команды, bootstrap с build/seed/reset, kind load и пятый watcher-dashboard относятся к предыдущей редакции. Действующий интерфейс: up/release/demo/e2e/reset/down/test; четыре компактных dashboard, без watcher. Сохранены бизнес-инварианты и реальные E2E; исторические PASS не доказывают эту редакцию. Проверки на целевом кластере — NOT RUN до нового прогона.
+
+
+## Local Simplification · 4 декабря 2026
+
+PASS: патч применён к `7a1af99`, Python и JUnit/Testcontainers выполнены, Helm/Kustomize проверены, 26 выражений панелей прошли парсер Prometheus. В отдельном loopback Registry оба linux/arm64 образа опубликованы и доступны по digest после перезапуска. На существующем kind read-only проверка обнаружила пустой CRI registry path. Миграция проверена с парсером containerd из образа узла в отдельном контейнере с подменой restart/CRI.
+
+NOT RUN по выбору пользователя: миграция действующего стенда, повторный bootstrap, pull из kind, demo 1–3, E2E, pause/resume и визуальная проверка Grafana с нагрузкой. Проверка состояния подтвердила три существующих Bound PVC и хранение прежней истории Prometheus в `emptyDir`.
+
 ## Этап10 · gate NOT RUN (проверки продолжаются)
 
 Свежие81JUnit/10command tests PASS, repeat bootstrap/verify/infra/alert/security и p10-auto2 core PASS. Direct Git/curl1→2→3 runtime подтверждён с retry case3; полноценный повтор p10-repeat ещё выполняется. Native GUI IDE BLOCKED, human review ожидается. Исправлен доказанный stale port-forward defect в scripts/ports.sh, добавлен realTCP regression. Предыдущие failed/incomplete attempts сохранены; итоговую readiness до финальных проверок не заявляем. Текущая evidence — artifacts/v3-phase10/state.json. Watcher остаётся исключённым, empty-cluster/destructive проверки NOT RUN.
