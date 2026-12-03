@@ -1,0 +1,89 @@
+spring:
+  application:
+    name: production-config-demo
+  lifecycle:
+    timeout-per-shutdown-phase: 30s
+  datasource:
+    url: ${DEMO_DB_URL:jdbc:postgresql://127.0.0.1:15432/configlab}
+    username: ${DEMO_DB_USER:configlab}
+    password: ${DEMO_DB_PASSWORD}
+    hikari:
+      maximum-pool-size: ${DEMO_DB_POOL_SIZE:8}
+      connection-timeout: 2000
+      data-source-properties:
+        socketTimeout: 10
+        options: "-c statement_timeout=5000 -c lock_timeout=2000"
+  liquibase:
+    change-log: classpath:/db/changelog/db.changelog-master.yaml
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+  cloud:
+    config:
+      enabled: false
+    bus:
+      enabled: false
+    compatibility-verifier:
+      enabled: true
+
+server:
+  forward-headers-strategy: none
+  shutdown: graceful
+  tomcat:
+    mbeanregistry:
+      enabled: true
+  error:
+    include-message: never
+    include-stacktrace: never
+
+management:
+  health:
+    rabbit:
+      enabled: false
+  metrics:
+    distribution:
+      percentiles-histogram:
+        http.server.requests: true
+        demo.status.request.duration: true
+        demo.order.duration: true
+        demo.report.batch.duration: true
+        hikaricp.connections.acquire: true
+  endpoints:
+    web:
+      exposure:
+        include: health, info, prometheus
+  endpoint:
+    health:
+      probes:
+        enabled: true
+
+demo:
+  operator-token: ${DEMO_OPERATOR_TOKEN}
+  flags:
+    poll-interval: 3s
+    stale-after: 15s
+  jobs:
+    batch-size: ${DEMO_REPORT_BATCH_SIZE:200}
+    interval: ${DEMO_REPORT_INTERVAL:500ms}
+    backlog-interval: 3s
+  mock:
+    base-url: ${DEMO_WIREMOCK_URL:http://127.0.0.1:18090}
+  pod:
+    uid: ${POD_UID:}
+    name: ${POD_NAME:}
+  report:
+    revision: 1
+    max-page-size: 500
+---
+spring:
+  config:
+    activate:
+      on-profile: "!prod"
+demo:
+  status-policy:
+    revision: 1
+    connect-timeout: 500ms
+    read-timeout: 4s
+    max-attempts: 2
+    retry-backoff: 100ms

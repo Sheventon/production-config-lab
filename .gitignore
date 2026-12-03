@@ -1,0 +1,8 @@
+.gradle/
+build/
+.lab/
+artifacts/
+.env
+.DS_Store
+
+http-client.private.env.json

@@ -1,0 +1,84 @@
+plugins {
+    id 'java'
+    alias(libs.plugins.spring.boot)
+}
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(25)
+    }
+}
+
+dependencies {
+    implementation platform(libs.spring.boot.bom)
+    implementation platform(libs.spring.cloud.bom)
+    implementation libs.boot.webmvc
+    implementation libs.boot.validation
+    implementation libs.boot.actuator
+    implementation libs.boot.security
+    implementation libs.cloud.commons
+    implementation libs.cloud.config.client
+    implementation libs.cloud.bus.amqp
+    implementation libs.boot.data.jpa
+    implementation libs.boot.liquibase
+    implementation libs.cloud.openfeign
+    implementation libs.feign.hc5
+    runtimeOnly libs.postgresql
+    runtimeOnly libs.micrometer.prometheus
+
+    testImplementation libs.boot.test
+    testRuntimeOnly libs.junit.platform.launcher
+}
+
+sourceSets {
+    integrationTest {
+        compileClasspath += sourceSets.main.output
+        runtimeClasspath += sourceSets.main.output
+    }
+}
+
+configurations {
+    integrationTestImplementation.extendsFrom testImplementation
+    integrationTestRuntimeOnly.extendsFrom testRuntimeOnly
+}
+
+dependencies {
+    integrationTestImplementation libs.testcontainers.postgresql
+    integrationTestImplementation libs.testcontainers.jupiter
+}
+
+tasks.register('integrationTest', Test) {
+    description = 'Runs HTTP integration tests with PostgreSQL and WireMock in Docker.'
+    group = 'verification'
+    testClassesDirs = sourceSets.integrationTest.output.classesDirs
+    classpath = sourceSets.integrationTest.runtimeClasspath
+    useJUnitPlatform()
+    shouldRunAfter tasks.named('test')
+    def businessJar = tasks.named('bootJar').flatMap { it.archiveFile }
+    inputs.file(businessJar)
+    doFirst {
+        systemProperty 'lab.businessJar', businessJar.get().asFile.absolutePath
+    }
+    systemProperty 'lab.root', rootProject.projectDir.absolutePath
+    testLogging {
+        events 'passed', 'failed', 'skipped'
+        showStandardStreams = true
+    }
+}
+
+dependencyLocking {
+    lockAllConfigurations()
+    lockMode = LockMode.STRICT
+}
+
+tasks.named('test', Test) {
+    useJUnitPlatform()
+}
+
+tasks.named('jar') {
+    enabled = false
+}
+
+tasks.named('bootJar') {
+    archiveFileName = 'production-config-demo.jar'
+}

@@ -1,0 +1,17 @@
+spring:
+  config:
+    import: "configserver:${LAB_CONFIG_URL:http://config-server.platform.svc.cluster.local:8888}"
+  rabbitmq:
+    host: ${LAB_RABBIT_HOST:rabbitmq.platform.svc.cluster.local}
+    username: configbus
+    password: ${LAB_RABBIT_PASSWORD}
+  cloud:
+    config:
+      enabled: true
+      label: main
+      request-connect-timeout: 1500
+      request-read-timeout: 5000
+    bus:
+      enabled: true
+      id: production-config-demo:8080:${POD_UID}
+      destination: config-lab-bus

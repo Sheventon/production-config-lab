@@ -1,0 +1,21 @@
+groups:
+  - name: config-lab
+    rules:
+      - alert: LabRabbitUnavailable
+        expr: kube_statefulset_status_replicas_ready{namespace="platform",statefulset="rabbitmq"} < kube_statefulset_replicas{namespace="platform",statefulset="rabbitmq"}
+        for: 15s
+        labels: {severity: warning, lab: config-lab}
+        annotations:
+          summary: RabbitMQ is not Ready; Config Bus delivery is unavailable
+      - alert: LabBusinessTargetDown
+        expr: up{job="demo-app"} == 0
+        for: 15s
+        labels: {severity: warning, lab: config-lab}
+        annotations:
+          summary: A business JVM cannot be scraped
+      - alert: LabFlagSyncStale
+        expr: time() - demo_flag_last_sync_timestamp_seconds{job="demo-app"} > 15
+        for: 10s
+        labels: {severity: warning, lab: config-lab}
+        annotations:
+          summary: Flag cache has not synchronized successfully for over 15 seconds

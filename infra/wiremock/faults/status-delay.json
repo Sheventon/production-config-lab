@@ -1,0 +1,17 @@
+{
+  "priority": 1,
+  "request": {
+    "method": "GET",
+    "urlPathPattern": "/provider/status/[A-Za-z0-9][A-Za-z0-9._-]{0,63}"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "Content-Type": "application/json"
+    },
+    "jsonBody": {
+      "status": "KNOWN"
+    },
+    "fixedDelayMilliseconds": 6000
+  }
+}

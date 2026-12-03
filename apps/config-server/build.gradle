@@ -1,0 +1,31 @@
+plugins {
+    id 'java'
+    alias(libs.plugins.spring.boot)
+}
+
+java {
+    toolchain { languageVersion = JavaLanguageVersion.of(25) }
+}
+
+dependencies {
+    implementation platform(libs.spring.boot.bom)
+    implementation platform(libs.spring.cloud.bom)
+    implementation libs.boot.webmvc
+    implementation libs.boot.actuator
+    runtimeOnly libs.micrometer.prometheus
+    implementation libs.cloud.config.server
+    implementation libs.cloud.bus.amqp
+    testImplementation libs.boot.test
+    testRuntimeOnly libs.junit.platform.launcher
+}
+
+dependencyLocking {
+    lockAllConfigurations()
+    lockMode = LockMode.STRICT
+}
+
+tasks.named('jar') { enabled = false }
+
+tasks.named('bootJar') { archiveFileName = 'config-server.jar' }
+
+tasks.named('test', Test) { useJUnitPlatform() }

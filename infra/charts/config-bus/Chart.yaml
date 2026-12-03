@@ -1,0 +1,5 @@
+apiVersion: v2
+name: config-bus
+description: Spring Cloud Config Server and the local Cloud Bus broker
+version: 0.7.0
+type: application

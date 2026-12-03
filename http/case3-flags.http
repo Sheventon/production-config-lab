@@ -1,0 +1,20 @@
+@baseUrl = http://127.0.0.1:18080
+# Define operatorToken in your IDE private environment, never in this tracked file.
+
+### Read authoritative PostgreSQL state
+GET {{baseUrl}}/internal/admin/flags/report-generation-enabled
+Authorization: Bearer {{operatorToken}}
+
+### Pause new report batches
+PUT {{baseUrl}}/internal/admin/flags/report-generation-enabled
+Authorization: Bearer {{operatorToken}}
+Content-Type: application/json
+
+{"enabled":false}
+
+### Resume with the same batch/pool limits
+PUT {{baseUrl}}/internal/admin/flags/report-generation-enabled
+Authorization: Bearer {{operatorToken}}
+Content-Type: application/json
+
+{"enabled":true}

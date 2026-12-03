@@ -1,0 +1,10 @@
+**
+!apps/
+!apps/demo-app/
+!apps/demo-app/build/
+!apps/demo-app/build/libs/
+!apps/demo-app/build/libs/production-config-demo.jar
+!apps/config-server/
+!apps/config-server/build/
+!apps/config-server/build/libs/
+!apps/config-server/build/libs/config-server.jar

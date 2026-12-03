@@ -1,0 +1,40 @@
+server:
+  port: 8888
+  forward-headers-strategy: none
+spring:
+  application:
+    name: config-server
+  rabbitmq:
+    host: ${LAB_RABBIT_HOST:rabbitmq.platform.svc.cluster.local}
+    username: configbus
+    password: ${LAB_RABBIT_PASSWORD}
+  cloud:
+    compatibility-verifier:
+      enabled: true
+    config:
+      server:
+        git:
+          uri: ${LAB_CONFIG_REPO}
+          default-label: main
+          clone-on-start: true
+          force-pull: true
+          timeout: 10
+          refresh-rate: 0
+    bus:
+      id: config-server:8888:${POD_UID:local}
+      destination: config-lab-bus
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,prometheus,busrefresh
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      group:
+        readiness:
+          include: readinessState,rabbit
+
+lab:
+  operator-token: ${LAB_OPERATOR_TOKEN}

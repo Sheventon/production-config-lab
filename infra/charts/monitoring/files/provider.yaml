@@ -1,0 +1,12 @@
+apiVersion: 1
+providers:
+  - name: config-lab
+    orgId: 1
+    folder: Production Configuration Lab
+    folderUid: config-lab
+    type: file
+    disableDeletion: false
+    allowUiUpdates: false
+    updateIntervalSeconds: 10
+    options:
+      path: /var/lib/grafana/dashboards

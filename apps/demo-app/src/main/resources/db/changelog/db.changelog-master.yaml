@@ -1,0 +1,26 @@
+databaseChangeLog:
+  - changeSet:
+      id: 001-payments
+      author: config-lab
+      preConditions:
+        - onFail: MARK_RAN
+        - tableExists:
+            tableName: payments
+      changes:
+        - sqlFile:
+            path: 001-payments.sql
+            relativeToChangelogFile: true
+  - changeSet:
+      id: 002-orders
+      author: config-lab
+      changes:
+        - sqlFile:
+            path: 002-orders.sql
+            relativeToChangelogFile: true
+  - changeSet:
+      id: 003-feature-flags
+      author: config-lab
+      changes:
+        - sqlFile:
+            path: 003-feature-flags.sql
+            relativeToChangelogFile: true

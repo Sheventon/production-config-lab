@@ -1,0 +1,4 @@
+# Seed for the future Config Server integration. Phase 03 reads the bundled baseline.
+spring:
+  application:
+    name: production-config-demo

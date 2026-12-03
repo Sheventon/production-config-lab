@@ -1,0 +1,5 @@
+apiVersion: v2
+name: lab-monitoring
+description: Grafana, kube-state-metrics and Alertmanager for the isolated lab
+version: 0.1.0
+type: application

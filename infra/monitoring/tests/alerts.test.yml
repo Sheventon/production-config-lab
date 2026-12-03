@@ -1,0 +1,19 @@
+rule_files:
+  - /etc/prometheus/alerts.yml
+evaluation_interval: 5s
+tests:
+  - interval: 5s
+    input_series:
+      - series: 'kube_statefulset_replicas{namespace="platform",statefulset="rabbitmq"}'
+        values: '1+0x12'
+      - series: 'kube_statefulset_status_replicas_ready{namespace="platform",statefulset="rabbitmq"}'
+        values: '0+0x6 1+0x5'
+    alert_rule_test:
+      - eval_time: 20s
+        alertname: LabRabbitUnavailable
+        exp_alerts:
+          - exp_labels: {namespace: platform, statefulset: rabbitmq, severity: warning, lab: config-lab}
+            exp_annotations: {summary: 'RabbitMQ is not Ready; Config Bus delivery is unavailable'}
+      - eval_time: 40s
+        alertname: LabRabbitUnavailable
+        exp_alerts: []
